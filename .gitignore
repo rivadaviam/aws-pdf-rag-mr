@@ -31,9 +31,14 @@ ENV/
 *.swo
 *~
 
-# Output directories
+# Output directories (test outputs)
 out*/
+out-*/
+out-*/*
+
+# Generated chunks and metadata
 *.md
+!README.md
 *.metadata.json
 manifest.json
 
@@ -55,9 +60,11 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Test files
+# Test files and PDFs
 test-*.pdf
 *.test.pdf
+input-pdf/*.pdf
+!input-pdf/.gitkeep
 
 # Temporary files
 tmp/
