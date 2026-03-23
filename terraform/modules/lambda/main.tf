@@ -1,7 +1,26 @@
+# Install dependencies and create deployment package
+resource "null_resource" "lambda_dependencies" {
+  triggers = {
+    source_dir_hash = sha256(join("", [for f in fileset(var.source_dir, "**") : filesha256("${var.source_dir}/${f}")]))
+  }
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      cd ${var.source_dir}
+      if [ -f requirements.txt ]; then
+        pip3 install -r requirements.txt -t . --quiet
+      fi
+    EOT
+  }
+}
+
 data "archive_file" "lambda_zip" {
   type        = "zip"
   source_dir  = var.source_dir
   output_path = "${path.module}/lambda-${basename(var.source_dir)}.zip"
+  excludes    = ["__pycache__", "*.pyc", ".pytest_cache"]
+
+  depends_on = [null_resource.lambda_dependencies]
 }
 
 resource "aws_lambda_function" "main" {

@@ -8,11 +8,6 @@ variable "s3_bucket_arn" {
   type        = string
 }
 
-variable "s3_processed_prefix" {
-  description = "S3 prefix for processed artifacts"
-  type        = string
-}
-
 variable "kms_key_arn" {
   description = "KMS key ARN"
   type        = string
@@ -26,12 +21,6 @@ variable "account_id" {
 variable "region" {
   description = "AWS region"
   type        = string
-}
-
-variable "bedrock_kb_id" {
-  description = "Bedrock Knowledge Base ID (for future use)"
-  type        = string
-  default     = ""
 }
 
 variable "tags" {

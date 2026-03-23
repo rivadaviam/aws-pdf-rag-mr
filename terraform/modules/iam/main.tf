@@ -1,6 +1,6 @@
-# Processor Role (ECS Task Role)
-resource "aws_iam_role" "processor" {
-  name = "${var.name_prefix}-processor-role"
+# Lambda Processor Role (unified role for PDF processing and KB sync)
+resource "aws_iam_role" "lambda_processor" {
+  name = "${var.name_prefix}-lambda-processor-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -9,7 +9,7 @@ resource "aws_iam_role" "processor" {
         Action = "sts:AssumeRole"
         Effect = "Allow"
         Principal = {
-          Service = "ecs-tasks.amazonaws.com"
+          Service = "lambda.amazonaws.com"
         }
       }
     ]
@@ -18,13 +18,22 @@ resource "aws_iam_role" "processor" {
   tags = var.tags
 }
 
-resource "aws_iam_role_policy" "processor" {
-  name = "${var.name_prefix}-processor-policy"
-  role = aws_iam_role.processor.id
+resource "aws_iam_role_policy" "lambda_processor" {
+  name = "${var.name_prefix}-lambda-processor-policy"
+  role = aws_iam_role.lambda_processor.id
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Resource = "arn:aws:logs:${var.region}:${var.account_id}:*"
+      },
       {
         Effect = "Allow"
         Action = [
@@ -46,230 +55,6 @@ resource "aws_iam_role_policy" "processor" {
           "kms:GenerateDataKey"
         ]
         Resource = [var.kms_key_arn]
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:${var.region}:${var.account_id}:*"
-      }
-    ]
-  })
-}
-
-# ECS Execution Role
-resource "aws_iam_role" "ecs_execution" {
-  name = "${var.name_prefix}-ecs-execution-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
-        }
-      }
-    ]
-  })
-
-  tags = var.tags
-}
-
-resource "aws_iam_role_policy" "ecs_execution" {
-  name = "${var.name_prefix}-ecs-execution-policy"
-  role = aws_iam_role.ecs_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "ecr:GetAuthorizationToken",
-          "ecr:BatchCheckLayerAvailability",
-          "ecr:GetDownloadUrlForLayer",
-          "ecr:BatchGetImage"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:${var.region}:${var.account_id}:*"
-      }
-    ]
-  })
-}
-
-# Step Functions Role
-resource "aws_iam_role" "stepfunctions" {
-  name = "${var.name_prefix}-stepfunctions-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "states.amazonaws.com"
-        }
-      }
-    ]
-  })
-
-  tags = var.tags
-}
-
-resource "aws_iam_role_policy" "stepfunctions" {
-  name = "${var.name_prefix}-stepfunctions-policy"
-  role = aws_iam_role.stepfunctions.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "ecs:RunTask",
-          "ecs:StopTask",
-          "ecs:DescribeTasks"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "iam:PassRole"
-        ]
-        Resource = [
-          aws_iam_role.processor.arn
-        ]
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "events:PutTargets",
-          "events:PutRule",
-          "events:DescribeRule"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "lambda:InvokeFunction"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogDelivery",
-          "logs:GetLogDelivery",
-          "logs:UpdateLogDelivery",
-          "logs:DeleteLogDelivery",
-          "logs:ListLogDeliveries",
-          "logs:PutResourcePolicy",
-          "logs:DescribeResourcePolicies",
-          "logs:DescribeLogGroups"
-        ]
-        Resource = "*"
-      }
-    ]
-  })
-}
-
-# Lambda Trigger Role
-resource "aws_iam_role" "lambda_trigger" {
-  name = "${var.name_prefix}-lambda-trigger-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "lambda.amazonaws.com"
-        }
-      }
-    ]
-  })
-
-  tags = var.tags
-}
-
-resource "aws_iam_role_policy" "lambda_trigger" {
-  name = "${var.name_prefix}-lambda-trigger-policy"
-  role = aws_iam_role.lambda_trigger.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:${var.region}:${var.account_id}:*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "states:StartExecution"
-        ]
-        Resource = "*"
-      }
-    ]
-  })
-}
-
-# Lambda KB Sync Role
-resource "aws_iam_role" "lambda_kb_sync" {
-  name = "${var.name_prefix}-lambda-kb-sync-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "lambda.amazonaws.com"
-        }
-      }
-    ]
-  })
-
-  tags = var.tags
-}
-
-resource "aws_iam_role_policy" "lambda_kb_sync" {
-  name = "${var.name_prefix}-lambda-kb-sync-policy"
-  role = aws_iam_role.lambda_kb_sync.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:${var.region}:${var.account_id}:*"
       },
       {
         Effect = "Allow"
@@ -337,6 +122,29 @@ resource "aws_iam_role_policy" "bedrock_kb" {
           "kms:GenerateDataKey"
         ]
         Resource = [var.kms_key_arn]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3vectors:QueryVectors",
+          "s3vectors:PutVectors",
+          "s3vectors:DeleteVectors",
+          "s3vectors:GetVectors",
+          "s3vectors:ListVectors"
+        ]
+        Resource = [
+          "arn:aws:s3vectors:${var.region}:${var.account_id}:bucket/*",
+          "arn:aws:s3vectors:${var.region}:${var.account_id}:bucket/*/index/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "bedrock:InvokeModel"
+        ]
+        Resource = [
+          "arn:aws:bedrock:${var.region}::foundation-model/*"
+        ]
       }
     ]
   })

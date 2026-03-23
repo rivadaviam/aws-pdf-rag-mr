@@ -37,11 +37,13 @@ class ChunkWriter:
             return self._write_to_local(chunks, doc_set, version)
 
     def write_manifest(self, manifest: Dict, doc_set: str, version: str) -> str:
-        """Write manifest.json."""
+        """Write manifest.json to metadata/ prefix (outside processed/ to avoid Bedrock ingestion)."""
         manifest_json = json.dumps(manifest, indent=2)
         
         if self.use_s3:
-            key = f"{self.output_path}/{doc_set}/{version}/manifest.json"
+            # Write to metadata/ prefix instead of processed/ to avoid Bedrock ingestion
+            # Bedrock monitors processed/ prefix, so manifest.json should be elsewhere
+            key = f"metadata/{doc_set}/{version}/manifest.json"
             self.s3_client.put_object(
                 Bucket=self.s3_bucket,
                 Key=key,
@@ -50,6 +52,7 @@ class ChunkWriter:
             )
             return key
         else:
+            # For local filesystem, still write relative to output_path for consistency
             output_dir = Path(self.output_path) / doc_set / version
             output_dir.mkdir(parents=True, exist_ok=True)
             

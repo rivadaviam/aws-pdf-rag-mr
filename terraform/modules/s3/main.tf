@@ -29,7 +29,7 @@ resource "aws_s3_bucket_public_access_block" "main" {
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
-  restrict_public_buckets  = true
+  restrict_public_buckets = true
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "main" {
@@ -38,20 +38,26 @@ resource "aws_s3_bucket_lifecycle_configuration" "main" {
   rule {
     id     = "raw-pdfs-retention"
     status = "Enabled"
-    prefix = "raw/"
+
+    filter {
+      prefix = "raw/"
+    }
 
     expiration {
-      days = 0  # Keep indefinitely
+      days = 0 # Keep indefinitely
     }
   }
 
   rule {
     id     = "processed-artifacts-retention"
     status = "Enabled"
-    prefix = "processed/"
+
+    filter {
+      prefix = "processed/"
+    }
 
     expiration {
-      days = 0  # Keep indefinitely
+      days = 0 # Keep indefinitely
     }
 
     # Optional: transition old versions to cheaper storage
@@ -64,7 +70,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "main" {
   rule {
     id     = "logs-retention"
     status = "Enabled"
-    prefix = "logs/"
+
+    filter {
+      prefix = "logs/"
+    }
 
     expiration {
       days = 90
