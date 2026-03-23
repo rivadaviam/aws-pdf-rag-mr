@@ -90,3 +90,12 @@ terraform/modules/lambda/lambda-*.zip
 # Node.js (if not using)
 node_modules/
 package-lock.json
+
+# Lambda package dir: ignore generated/vendor artifacts, keep project source only
+src/lambdas/processor_lambda/*
+!src/lambdas/processor_lambda/index.py
+!src/lambdas/processor_lambda/requirements.txt
+!src/lambdas/processor_lambda/processor/
+src/lambdas/processor_lambda/processor/*
+!src/lambdas/processor_lambda/processor/*.py
+!src/lambdas/processor_lambda/processor/requirements.txt
