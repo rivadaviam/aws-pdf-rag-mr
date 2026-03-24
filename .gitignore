@@ -38,10 +38,10 @@ out-*/
 out-*/*
 test_results/
 
-# Generated chunks and metadata
-*.md
-!README.md
-!docs/*.md
+# Generated chunks and metadata (pipeline output — do not use blanket *.md or repo docs stop tracking)
+processed/**/*.md
+**/processed/**/*.md
+metadata/**/manifest.json
 *.metadata.json
 manifest.json
 
